@@ -15,7 +15,7 @@ concurrency:
 env:
   # Laravel app folder (relative to the SSH user's home).
   # The admin.maxlifecenter.org document root must point to <APP_DIR>/public
-  APP_DIR: domains/maxlifecenter.org/admin-app
+  APP_DIR: domains/admin.maxlifecenter.org/public_html
 
 defaults:
   run:
