@@ -18,13 +18,12 @@ env:
   # Folder (relative to the SSH user's home) that serves maxlifecenter.org
   REMOTE_DIR: domains/maxlifecenter.org/public_html
 
-defaults:
-  run:
-    working-directory: frontend
-
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -66,3 +65,4 @@ jobs:
           rsync -az --human-readable \
             -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.PORT }}" \
             dist/ "${{ secrets.USERNAME }}@${{ secrets.HOST }}:${REMOTE_DIR}/"
+          
