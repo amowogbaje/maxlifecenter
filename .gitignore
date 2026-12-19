@@ -1,25 +1,22 @@
-*.log
+# OS / editor
 .DS_Store
-.env
-.env.dev
-.env.backup
-.env.production
-.phpactor.json
-.phpunit.result.cache
-/.fleet
-/.idea
-/.nova
-/.phpunit.cache
-/.vscode
-/.zed
-/auth.json
-/node_modules
-/public/build
-/public/hot
-/public/storage
-/storage/*.key
-/storage/pail
-/vendor
-Homestead.json
-Homestead.yaml
 Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Secrets (keep the .env.example files)
+.env
+.env.*
+!.env.example
+
+# Dependencies & build output
+node_modules/
+vendor/
+dist/
+frontend/dist/
+backend/public/build/
+backend/public/hot
+backend/public/storage
+backend/storage/*.key
+*.log

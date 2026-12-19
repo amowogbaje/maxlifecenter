@@ -1,73 +1,49 @@
-# Admin Dashboard for Blogging & CRM
+# MaxLife Center
 
-A robust **Admin Dashboard** built with **Laravel** for managing blogging operations and CRM workflows efficiently. This project provides a clean **controller-to-frontend** data flow, making it easy to manage blogs, comments, tags, users, and CRM contacts from a centralized interface.
+Monorepo for [maxlifecenter.org](https://maxlifecenter.org).
 
----
+| Folder | What it is | Stack |
+| --- | --- | --- |
+| [`frontend/`](frontend) | Public website (marketing pages, blog, newsletter sign-up) | React 19, Vite, Tailwind CSS 4, React Router |
+| [`backend/`](backend) | Admin panel (blogs, subscription lists, messaging) and the JSON API the website reads from | Laravel 12, Blade, Editor.js |
 
-## ✨ Key Features
-
-* 📝 **Blog Management**: Create, update, delete, and publish blogs.
-* 🏷 **Tag & Category Management**: Organize content effectively.
-* 💬 **Comment Moderation**: Approve, reject, and manage comments.
-* 👥 **CRM Contact Management**: Handle user data and interactions.
-* 📊 **Dashboard Analytics**: Visualize statistics and reports.
-* 🔐 **Role-Based Access**: Secure areas for admins and moderators.
-* ⚡ **Controller-Driven Frontend**: Efficient data rendering with scalable architecture.
-
----
-
-## 🛠 Tech Stack
-
-* **Backend**: Laravel
-* **Frontend**: Blade / Livewire / API-driven UI
-* **Database**: MySQL
-* **Deployment**: Hostinger via GitHub Actions & SSH
-
----
-
-## 🚀 Getting Started
-
-1. Clone the repository:
+## Quick start
 
 ```bash
-git clone https://github.com/amowogbaje/maxlifecenter-backend.git admin-dashboard-crm
-cd admin-dashboard-crm
-```
-
-2. Install dependencies:
-
-```bash
+# 1. API
+cd backend
 composer install
-npm install && npm run dev
+cp .env.example .env && php artisan key:generate
+# configure DB_* and MAIL_* in .env, then:
+php artisan migrate --seed       # creates permissions, Super Admin role and the first admin
+php artisan storage:link
+php artisan serve                # http://localhost:8000  (admin panel: /admin)
+
+# 2. Website
+cd ../frontend
+cp .env.example .env             # VITE_API_BASE_URL=http://localhost:8000/api
+npm ci
+npm run dev                      # http://localhost:5173
 ```
 
-3. Copy `.env.example` to `.env` and configure database & environment variables.
+The seeder prints a random admin password unless `ADMIN_PASSWORD` is set in `backend/.env`.
 
-```bash
-cp .env.example .env
-php artisan key:generate
-```
+From the repo root you can also use `npm run dev:frontend`, `npm run dev:backend`, `npm run lint:frontend`, `npm run test:backend`.
 
-4. Run migrations and seeders:
+## How the two halves talk
 
-```bash
-php artisan migrate --seed
-php artisan permission:sync
-```
+- The website calls `GET {VITE_API_BASE_URL}/blogs`, `/blogs/{slug}`, `/categories/{slug}`, … (see `backend/routes/api.php`) and `POST /subscriptions/{id}/subscribe`.
+- Confirmation e-mails link to the API (`/subscriptions/verify/{token}`), which redirects to `{FRONTEND_URL}/subscription/confirmed?status=…`.
+- CORS is configured in `backend/config/cors.php` (`CORS_ALLOWED_ORIGINS`).
 
-5. Serve locally:
+## 404 pages
 
-```bash
-php artisan serve
-```
+- **Website:** unknown URLs and unknown blog slugs render `frontend/src/pages/NotFound.tsx` inside the normal layout. The page is marked `noindex`.
+  Note: a static SPA host answers every URL with `index.html` (HTTP 200), so the 404 is a *soft* 404. A true 404 status would need server-side rendering.
+- **Backend:** `backend/resources/views/errors/404.blade.php` (plus 403, 419, 429, 500, 503). Anything under `/api/*` returns JSON (`{"message": "Not found."}`) instead.
 
----
+## Deployment
 
-            
-```
-
-
-## 🎯 Purpose
-
-* Demonstrates **clean Laravel architecture** with **controller-service separation**.
-* Provides a **scalable dashboard** for both blogging and CRM.
+- `.github/workflows/frontend.yml` lints, builds and deploys over SSH (rsync) `frontend/dist` on pushes that touch `frontend/`. Needs secrets `SSH_HOST`, `SSH_USERNAME`, `SSH_PRIVATE_KEY` and variables `VITE_API_BASE_URL`, `SSH_REMOTE_DIR` (optional `SSH_PORT`, default 22).
+- `.github/workflows/backend.yml` runs the Pest tests.
+- Backend production checklist: see [backend/README.md](backend/README.md).

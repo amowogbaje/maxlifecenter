@@ -1,0 +1,26 @@
+/* index.css */
+
+
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+
+.font-montserrat {
+  font-family: "Montserrat", sans-serif;
+}
+
+.font-merriweather {
+  font-family: "Merriweather", serif;
+}
+
+.font-sacramento {
+  font-family: "Sacramento", serif;
+}
+
+/* Reset Tailwind container flex behavior if needed */
+body {
+  @apply antialiased text-gray-900 bg-white;
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}

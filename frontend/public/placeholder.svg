@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-label="MaxLife">
+  <rect width="1200" height="800" fill="#eff6ff"/>
+  <circle cx="600" cy="360" r="120" fill="#bfdbfe"/>
+  <path d="M600 430c-60-40-100-72-100-112 0-30 22-52 50-52 20 0 40 12 50 30 10-18 30-30 50-30 28 0 50 22 50 52 0 40-40 72-100 112z" fill="#3b82f6"/>
+  <text x="600" y="610" font-family="Arial, Helvetica, sans-serif" font-size="56" font-weight="700" text-anchor="middle" fill="#1e3a8a">Max<tspan fill="#22d3ee">Life</tspan></text>
+</svg>
