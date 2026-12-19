@@ -49,11 +49,36 @@ jobs:
       - run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress
 
       - name: Set up SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.HOST }}
+          SSH_PORT: ${{ secrets.PORT }}
+          SSH_USER: ${{ secrets.USERNAME }}
         run: |
+          for v in SSH_PRIVATE_KEY SSH_HOST SSH_PORT SSH_USER; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Secret for $v is empty. Add HOST, PORT, USERNAME and SSH_PRIVATE_KEY as *repository* secrets (not environment secrets)."
+              exit 1
+            fi
+          done
+
           install -m 700 -d ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -p "${{ secrets.PORT }}" -H "${{ secrets.HOST }}" >> ~/.ssh/known_hosts
+
+          # 1) Can we reach the server at all?
+          if ! ssh-keyscan -T 20 -p "$SSH_PORT" -H "$SSH_HOST" > ~/.ssh/known_hosts 2>/tmp/keyscan.err || [ ! -s ~/.ssh/known_hosts ]; then
+            echo "::error::Cannot reach an SSH server at the HOST:PORT secrets. Check that HOST is correct and PORT is your SSH port (Hostinger shared hosting uses 65002, not 22)."
+            cat /tmp/keyscan.err || true
+            exit 1
+          fi
+
+          # 2) Does the key log in?
+          if ! ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o BatchMode=yes -o ConnectTimeout=20 "$SSH_USER@$SSH_HOST" 'echo connected'; then
+            echo "::error::Server reachable but login failed. Check USERNAME, and that the public key matching SSH_PRIVATE_KEY is added on the server (hPanel > Advanced > SSH Access)."
+            exit 1
+          fi
+
 
       - name: Upload app (rsync over SSH)
         run: |
@@ -79,3 +104,4 @@ jobs:
           php artisan route:cache
           php artisan view:cache
           REMOTE
+          
