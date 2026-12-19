@@ -44,6 +44,15 @@ From the repo root you can also use `npm run dev:frontend`, `npm run dev:backend
 
 ## Deployment
 
-- `.github/workflows/frontend.yml` lints, builds and deploys over SSH (rsync) `frontend/dist` on pushes that touch `frontend/`. Needs secrets `SSH_HOST`, `SSH_USERNAME`, `SSH_PRIVATE_KEY` and variables `VITE_API_BASE_URL`, `SSH_REMOTE_DIR` (optional `SSH_PORT`, default 22).
-- `.github/workflows/backend.yml` runs the Pest tests.
-- Backend production checklist: see [backend/README.md](backend/README.md).
+Both workflows deploy over SSH (rsync) on pushes to `main`/`master`:
+
+| Workflow | Deploys | To |
+| --- | --- | --- |
+| `.github/workflows/frontend.yml` | `frontend/` (built) | `maxlifecenter.org` |
+| `.github/workflows/backend.yml` | `backend/` (tests, then deploy + `migrate`) | `admin.maxlifecenter.org` |
+
+Repository **secrets**: `HOST`, `USERNAME`, `PORT`, `SSH_PRIVATE_KEY`.
+Optional repository **variable**: `VITE_API_BASE_URL` (defaults to `https://admin.maxlifecenter.org/api`).
+Server folders are set at the top of each workflow file (`REMOTE_DIR`, `APP_DIR`).
+
+The backend's `.env` lives only on the server and is never overwritten. See [backend/README.md](backend/README.md) for the one-time server setup.

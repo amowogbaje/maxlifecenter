@@ -15,6 +15,13 @@ Set in `.env`: `DB_*`, `MAIL_*`, `APP_URL`, `FRONTEND_URL`, `CORS_ALLOWED_ORIGIN
 
 After adding new permissions to `PermissionSeeder`, run `php artisan permissions:sync` to attach them to the Super Admin role.
 
+## One-time server setup (admin.maxlifecenter.org)
+
+1. Create `domains/maxlifecenter.org/admin-app/` (the `APP_DIR` in `.github/workflows/backend.yml`).
+2. Point the `admin.maxlifecenter.org` document root at `admin-app/public`.
+3. Create `admin-app/.env` on the server from `.env.example` (production values, `php artisan key:generate`).
+4. Push to `main`; the workflow uploads the code, runs migrations and rebuilds the caches.
+
 ## Production checklist
 
 - `APP_ENV=production`, `APP_DEBUG=false`

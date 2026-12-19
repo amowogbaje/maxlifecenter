@@ -1,4 +1,4 @@
-name: Backend – tests
+name: Backend – test & deploy to admin.maxlifecenter.org
 
 on:
   push:
@@ -6,6 +6,16 @@ on:
     paths: ["backend/**", ".github/workflows/backend.yml"]
   pull_request:
     paths: ["backend/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: backend-deploy
+  cancel-in-progress: false
+
+env:
+  # Laravel app folder (relative to the SSH user's home).
+  # The admin.maxlifecenter.org document root must point to <APP_DIR>/public
+  APP_DIR: domains/admin.maxlifecenter.org/public_html
 
 defaults:
   run:
@@ -24,3 +34,49 @@ jobs:
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: cp .env.example .env && php artisan key:generate
       - run: ./vendor/bin/pest
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring
+          coverage: none
+      # Production dependencies are installed here, so the server only needs PHP.
+      - run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress
+
+      - name: Set up SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "${{ secrets.PORT }}" -H "${{ secrets.HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Upload app (rsync over SSH)
+        run: |
+          # Server-only files are never overwritten: .env, storage/, .htaccess,
+          # the public/storage symlink and uploaded thumbnails. Nothing is deleted.
+          rsync -az --human-readable \
+            --exclude='.env' --exclude='/storage/' --exclude='.htaccess' \
+            --exclude='/public/storage' --exclude='/public/thumbnail/' \
+            --exclude='/tests/' --exclude='/node_modules/' --exclude='.git*' \
+            -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.PORT }}" \
+            ./ "${{ secrets.USERNAME }}@${{ secrets.HOST }}:${APP_DIR}/"
+
+      - name: Migrate and refresh caches
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "${{ secrets.PORT }}" "${{ secrets.USERNAME }}@${{ secrets.HOST }}" bash -s <<REMOTE
+          set -e
+          cd "${APP_DIR}"
+          mkdir -p storage/app/public storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+          php artisan optimize:clear
+          php artisan migrate --force
+          php artisan storage:link || true
+          php artisan config:cache
+          php artisan route:cache
+          php artisan view:cache
+          REMOTE
