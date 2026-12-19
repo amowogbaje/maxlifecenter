@@ -13,8 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Laravel app folder (relative to the SSH user's home).
-  # The admin.maxlifecenter.org document root must point to <APP_DIR>/public
+  # Folder (relative to the SSH user's home) that serves admin.maxlifecenter.org
   APP_DIR: domains/admin.maxlifecenter.org/public_html
 
 defaults:

@@ -17,10 +17,11 @@ After adding new permissions to `PermissionSeeder`, run `php artisan permissions
 
 ## One-time server setup (admin.maxlifecenter.org)
 
-1. Create `domains/maxlifecenter.org/admin-app/` (the `APP_DIR` in `.github/workflows/backend.yml`).
-2. Point the `admin.maxlifecenter.org` document root at `admin-app/public`.
-3. Create `admin-app/.env` on the server from `.env.example` (production values, `php artisan key:generate`).
-4. Push to `main`; the workflow uploads the code, runs migrations and rebuilds the caches.
+The app is deployed into `domains/admin.maxlifecenter.org/public_html/` (`APP_DIR` in `.github/workflows/backend.yml`).
+
+1. Create `.env` in that folder from `.env.example` (production values, then `php artisan key:generate`).
+2. Because the whole app sits inside `public_html`, add a root `.htaccess` there that sends requests to `public/` and blocks dotfiles such as `.env` (the deploy never overwrites `.htaccess`). Alternatively, set the subdomain's document root to `public_html/public` in hPanel.
+3. Push to `main`; the workflow uploads the code, runs migrations and rebuilds the caches.
 
 ## Production checklist
 

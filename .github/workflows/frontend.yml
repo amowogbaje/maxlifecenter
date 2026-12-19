@@ -65,4 +65,3 @@ jobs:
           rsync -az --human-readable \
             -e "ssh -i ~/.ssh/deploy_key -p ${{ secrets.PORT }}" \
             dist/ "${{ secrets.USERNAME }}@${{ secrets.HOST }}:${REMOTE_DIR}/"
-          
